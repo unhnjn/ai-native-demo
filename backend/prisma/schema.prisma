@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String     @id @default(uuid())
+  email      String     @unique
+  name       String
+  createdAt  DateTime   @default(now()) @map("created_at")
+  todos      Todo[]
+  categories Category[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  color     String   @default("#6366f1")
+  sortOrder Int      @default(0) @map("sort_order")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  todos     Todo[]
+
+  @@map("categories")
+}
+
+model Todo {
+  id          String      @id @default(uuid())
+  userId      String      @map("user_id")
+  categoryId  String?     @map("category_id")
+  title       String
+  description String?
+  priority    String      @default("MEDIUM")
+  status      String      @default("TODO")
+  dueDate     DateTime?   @map("due_date")
+  isDeleted   Boolean     @default(false) @map("is_deleted")
+  deletedAt   DateTime?   @map("deleted_at")
+  sortOrder   Int         @default(0) @map("sort_order")
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category    Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags        TodoTag[]
+  reminders   Reminder[]
+
+  @@map("todos")
+}
+
+model Tag {
+  id   String    @id @default(uuid())
+  name String    @unique
+  todos TodoTag[]
+
+  @@map("tags")
+}
+
+model TodoTag {
+  todoId String @map("todo_id")
+  tagId  String @map("tag_id")
+  todo   Todo   @relation(fields: [todoId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([todoId, tagId])
+  @@map("todo_tags")
+}
+
+model Reminder {
+  id        String          @id @default(uuid())
+  todoId    String          @map("todo_id")
+  remindAt  DateTime        @map("remind_at")
+  channel   String          @default("EMAIL")
+  isSent    Boolean         @default(false) @map("is_sent")
+  todo      Todo            @relation(fields: [todoId], references: [id], onDelete: Cascade)
+
+  @@map("reminders")
+}
+
